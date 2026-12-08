@@ -53,7 +53,5 @@ export function createStore({ key, version, initial, migrate = (d) => d }) {
     set(parsed.version === version ? parsed.data : migrate(parsed.data, parsed.version));
   }
 
-  const reset = () => set(structuredClone(initial));
-
-  return { get, set, subscribe, exportJson, importJson, reset };
+  return { get, set, subscribe, exportJson, importJson };
 }

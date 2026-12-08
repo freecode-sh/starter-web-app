@@ -1,87 +1,80 @@
-// The ONE place that defines what an item is. The form, list, search, filters,
-// sorting, validation and stats are all generated from this file.
+// The ONE place that defines what an item is. The form, list, detail page, search,
+// filters, sections, sorting, validation, stats and charts are generated from this file.
+
+import { today, daysFromNow, display } from "./types.js";
 
 export const app = {
-  name: "Taskly",
+  name: "Tidylist",
   item: "task", // singular, shown in buttons and messages
   items: "tasks", // plural
+  tagline: "A calm place for everything on your plate.", // under the page title
   storageKey: "web-app-data",
   version: 1, // raise when the shape of saved data changes, then handle it in migrate()
 };
 
 // Field types: text, number, date, select, checkbox, textarea.
-// column: show in the list. filter: add a dropdown (select fields only).
+// Any field: required, default, placeholder, column: true (show in list rows),
+//           filter: true (add a filter to the toolbar; select and checkbox only)
+// number:   unit: "min"  or  currency: "USD", and min
+// select:   options: [...], tones: [...] one chip colour per option, from
+//           gray red amber green blue violet
+// date:     warnPast: true  turns red once the day has passed (and the item is not done)
+// checkbox: offLabel: "Open"  the word for "not ticked" in filters and groups
 export const fields = [
-  { name: "title", label: "Title", type: "text", required: true, column: true },
-  { name: "due", label: "Due date", type: "date", column: true },
+  { name: "title", label: "Title", type: "text", required: true, placeholder: "What needs doing?" },
+  { name: "due", label: "Due date", type: "date", column: true, warnPast: true },
+  { name: "minutes", label: "Time needed", type: "number", unit: "min", min: 0, column: true },
   {
-    name: "priority", label: "Priority", type: "select", required: true,
-    options: ["Low", "Medium", "High"], column: true, filter: true, default: "Medium",
+    name: "priority", label: "Priority", type: "select", required: true, default: "Medium",
+    options: ["Low", "Medium", "High"], tones: ["blue", "amber", "red"], column: true, filter: true,
   },
-  { name: "notes", label: "Notes", type: "textarea" },
-  { name: "done", label: "Done", type: "checkbox", filter: true },
+  { name: "notes", label: "Notes", type: "textarea", placeholder: "Anything worth remembering" },
+  { name: "done", label: "Done", type: "checkbox", offLabel: "Open", filter: true },
 ];
 
 export const titleField = "title"; // main text of each row
-export const doneField = "done"; // checkbox shown as the row's tick box (or null)
+export const subtitleField = "notes"; // small grey line under the title (or null)
+export const doneField = "done"; // checkbox shown as the row's round tick (or null)
+export const groupBy = "due"; // split the list into sections by this date, select or checkbox field (or null)
 
-// Numbers shown above the list. compute gets all items.
+const open = (items) => items.filter((i) => !i.done);
+const minutesField = fields.find((f) => f.name === "minutes");
+
+// Numbers shown at the top. compute gets all items and returns a number or text.
+// Optional: hint (small grey words), tone (dot colour, same names as chips).
 export const stats = [
-  { label: "Total", compute: (items) => items.length },
-  { label: "Open", compute: (items) => items.filter((i) => !i.done).length },
-  { label: "Done", compute: (items) => items.filter((i) => i.done).length },
+  { label: "Open", hint: "still to do", tone: "blue", compute: (items) => open(items).length },
+  { label: "Due today", hint: "on your plate", tone: "amber", compute: (items) => open(items).filter((i) => i.due === today()).length },
+  { label: "Overdue", hint: "need attention", tone: "red", compute: (items) => open(items).filter((i) => i.due && i.due < today()).length },
   {
-    label: "Overdue",
-    compute: (items) => items.filter((i) => !i.done && i.due && i.due < today()).length,
+    label: "Time left", hint: "across open tasks", tone: "green",
+    compute: (items) => display(minutesField, open(items).reduce((sum, i) => sum + (Number(i.minutes) || 0), 0)),
   },
 ];
 
+// Charts next to the numbers.
+//   ring: value and total get all items; unit is the word after "2 of 8".
+//   bars: one bar per option of a select field; only (optional) picks which items count.
+export const charts = [
+  {
+    type: "ring", label: "Progress", unit: "done",
+    value: (items) => items.filter((i) => i.done).length,
+    total: (items) => items.length,
+  },
+  { type: "bars", label: "Open by priority", field: "priority", only: (i) => !i.done },
+];
+
 export const sampleItems = [
-  { title: "Plan the week", due: offsetDay(1), priority: "High", notes: "Pick three things that matter.", done: false },
-  { title: "Water the plants", due: offsetDay(0), priority: "Low", notes: "", done: false },
-  { title: "Read one chapter", due: offsetDay(3), priority: "Medium", notes: "", done: true },
+  { title: "Plan the week", due: daysFromNow(0), priority: "High", minutes: 30, notes: "Pick three things that matter.", done: false },
+  { title: "Reply to the sample landlord", due: daysFromNow(-2), priority: "High", minutes: 10, notes: "", done: false },
+  { title: "Water the plants", due: daysFromNow(0), priority: "Low", minutes: 5, notes: "The fern is thirsty.", done: true },
+  { title: "Book a dentist appointment", due: daysFromNow(3), priority: "Medium", minutes: 15, notes: "", done: false },
+  { title: "Fix the squeaky door", due: "", priority: "Low", minutes: "", notes: "Needs oil and a screwdriver.", done: false },
+  { title: "Back up the laptop", due: daysFromNow(-1), priority: "Medium", minutes: 20, notes: "", done: true },
 ];
 
 // Called when saved data has an older version than app.version.
 // Change the data here, return it, and old users keep their items.
 export function migrate(data, fromVersion) {
   return data;
-}
-
-// --- helpers used by the generated parts ---
-
-export function today() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function offsetDay(days) {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-export function emptyItem() {
-  const item = {};
-  for (const f of fields) item[f.name] = f.default ?? (f.type === "checkbox" ? false : "");
-  return item;
-}
-
-// Returns { fieldName: "message" } (empty object when valid).
-export function validate(item) {
-  const errors = {};
-  for (const f of fields) {
-    const v = item[f.name];
-    if (f.required && (v === "" || v == null)) errors[f.name] = `${f.label} is required`;
-    else if (f.type === "number" && v !== "" && v != null && Number.isNaN(Number(v))) errors[f.name] = `${f.label} must be a number`;
-    else if (f.type === "select" && v && !f.options.includes(v)) errors[f.name] = `Pick a ${f.label.toLowerCase()}`;
-  }
-  return errors;
-}
-
-// Text shown for a value in lists and detail pages.
-export function display(f, v) {
-  if (f.type === "checkbox") return v ? "Yes" : "No";
-  if (v === "" || v == null) return "";
-  if (f.type === "date") return new Date(v + "T00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-  return String(v);
 }
