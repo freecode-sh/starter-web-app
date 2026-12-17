@@ -7,7 +7,7 @@ export default {
   icon: "check", // logo and tab icon
   look: "paper", // paper | punch | bubble | terminal | studio
   currency: "USD", // used by money fields
-  storageKey: "tidylist-1", // rename when you change `types`, so the new sample data shows
+  storageKey: "tidylist-1", // keep stable after launch to retain saved records
 
   // What the app saves. The first field of a type is its title.
   types: {

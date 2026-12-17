@@ -1,16 +1,16 @@
 # Web App
 
-An app that saves in the browser, described by one file. The sample is a task list.
+Browser-only tracker. **public/app.config.js** uses `export default {`. Exact matches on a fresh copy:
+- `name: "Tidylist"`, `tagline: "A calm place for everything on your plate."`, `look: "paper"`, `icon: "check"`
+- `placeholder: "What needs doing?"`, `options: ["Low", "Medium", "High"]`, `target: 5`
 
-## Make it yours
+Static ES modules. Freecode preview serves `public/index.html` with no install or build. On Linux serve public/ on $PORT. Stock freecode.jsonc selects Worker, wrangler.jsonc serves ./public. Use these exact matches first. Read individual files for missing context.
 
-1. **Replace `public/app.config.js`** (4 KB). It is the whole app: name, look, what is saved, sample data, screens. Every option is below; open no other file.
-2. Only if no block below can do it: add one block to `public/custom.js` (copy its `goal` example).
-3. Only for new colours or fonts: `public/theme.css`.
+For a new domain start with one type, a required text field and a list screen. Keep field keys consistent across samples and blocks. Existing records live under `storageKey: "tidylist-1"` in localStorage. Migrate existing records when changing schema.
+Custom widget: **public/custom.js** exports blocks and css. Palette: **public/theme.css** (`--accent`, `--on-accent`, `--bg`, `--card`, `--ink`). Leave engine, HTML and manifests alone for ordinary trackers.
 
-## Leave alone
-
-`public/engine/`, `public/index.html`, `wrangler.jsonc`, `freecode.jsonc`, `AGENTS.md`, `LICENSE`. Title, tab icon, tabs, forms, saving, dark mode and phone layout all come from the config.
+- **Data and screens:** `public/index.html` loads engine/app.js. It renders `screens` as hash routes (Today → #/today). Start with `name: "Today"` and `title: "Tasks"` in app.config.js. Built-in blocks are list, stats, chart and checkoff.
+- **Custom UI:** add a method inside `export const blocks = {` in public/custom.js and register its name in a screen's blocks. `goal(options, api) {` is the working example. Return a DOM element. The API below supplies data, forms and rendering helpers. Keep the existing goal method while a screen uses it. For custom styling extend the exported css string. No engine import needed.
 
 ## app.config.js
 
@@ -20,9 +20,11 @@ export default {
   icon: "check",        // logo and tab icon
   look: "paper",        // paper | punch | bubble | terminal | studio
   currency: "USD",
-  storageKey: "tidylist-1", // rename whenever you change types, or old saved data hides the new samples
-  types: { task: { label: "Task", plural: "Tasks", fields: {...}, sample: [...] } },
-  screens: [{ name: "Today", icon: "home", title: "optional big title", intro: "optional line", blocks: [...] }],
+  storageKey: "tidylist-1", // new projects only. Preserve existing data on later edits
+  types: { task: { label: "Task", plural: "Tasks",
+    fields: { title: { type: "text", label: "Title", required: true } },
+    sample: [{ title: "Plan the week" }] } },
+  screens: [{ name: "Today", icon: "home", blocks: [{ block: "list", type: "task" }] }],
 };
 ```
 
@@ -73,16 +75,6 @@ Every block takes `type`, `title`, `where`, and `half: true` (two halves sit sid
 **checkoff**: a row per record, a button for each recent day, current and best streak.
 `{ block: "checkoff", type: "habit", days: 7, show: ["goal"] }`
 
-## Recipes
-
-**Habit tracker**: type `habit` (name, a select such as time of day), samples with `checked: [...]`. One screen: `stats` (`checked-today`, `streak`, `best-streak`), `checkoff`, `chart` with `by: "checked"`.
-
-**Budget**: type `expense` (title, `amount: money`, `category: select`, `date` with `default: "today"`). Screens: `stats` (sum with `where: { date: "this-month" }`, avg, count), `chart` by category, `chart` by date per month, `list` with `layout: "table"`, `sort: "-date"`, `total: "amount"`, `filters: ["category"]`.
-
-**Reading list, notes, contacts**: one type, one `list` with `group` on a select, `filters`, `search`, plus `stats`.
-
-**New colours or fonts**: edit a look in `public/theme.css`, or copy one under a new name and use it as `look`.
-
 ## Custom blocks (`public/custom.js`)
 
 ```js
@@ -101,9 +93,3 @@ Use it as `{ block: "myBlock", ... }`; `options` is that object. It runs again a
 - `format(type, field, value)` text, `show(type, field, value)` element (chip, stars)
 - `el("div.class", { onclick }, ...children)`, `icon("flame")`, `card(title, ...children)`, `empty(text)`, `toast(text)`
 - `day()` today as `"2026-01-31"`, `day(-1)` yesterday, `friendly(date)`
-
-Style with the theme variables listed in `custom.js`.
-
-## Run
-
-`npx wrangler dev`. No build step, no dependencies, no server: data lives in `localStorage`. An app can have several types.
